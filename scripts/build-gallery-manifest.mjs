@@ -12,7 +12,8 @@
    위 명령을 한 번만 실행하면 사이트에 자동 반영됩니다.
 =============================================================== */
 
-import { readdirSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -73,7 +74,9 @@ function build() {
       // 항상 슬래시(/) 경로로 + NFC 정규화
       // (macOS는 파일명을 NFD로 저장하지만 git/GitHub는 NFC로 올리므로,
       //  NFC로 맞춰야 GitHub Pages에서 404 안 남)
-      relative(ROOT, join(abs, file)).split("\\").join("/").normalize("NFC")
+      relative(ROOT, join(abs, file)).split("\\").join("/").normalize("NFC") +
+      // 내용 해시를 ?v= 로 붙임 — 같은 파일명에 다른 사진을 넣어도 브라우저 캐시에 옛 사진이 안 남음
+      `?v=${createHash("sha1").update(readFileSync(join(abs, file))).digest("hex").slice(0, 8)}`
     );
     if (images.length === 0) continue;
     // 폴더명에서 번호/구분점 떼어낸 라벨 ("3.spain" → "spain")
